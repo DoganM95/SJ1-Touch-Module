@@ -96,6 +96,7 @@ Note on C1:
 - The gate of the pmos should never be left floating, else the tip will heat into oblivion and the pmos will overheat and break
 - The gate of pmos is grounded by a transistor to control the power flowing to the tip from source to drain, with a 16 kHz pwm signal, where the transistors output duty cycle controls the temperature
 - The TTP223 IC MUST be BA6 variant, as that is the only one without a timeout. Other TTP223 IC's have a 10 second timout, so they output low after 10 seconds, even while being touched
+- The original mosfet that got replaced is [AGM30P05AP](https://datasheet.lcsc.com/lcsc/2411080954_AGM-Semi-AGM30P05AP_C6719406.pdf)
 
 ## Demo
 
