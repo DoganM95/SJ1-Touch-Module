@@ -30,6 +30,7 @@ The assembled pcb can be bought [here](https://www.etsy.com/de-en/listing/186870
 - **Add-on**: The PCB is made to overlay on the original one and mounted by solder spots, together with their connections.
 - **Direct connections**: The pins on the pcb directly connect to the function points that it needs to function properly.
 - **Minimal modification**: The iron's pcb needs minimal modification, like removal of a mosfet
+- **Programmable touch IC (since v2.0)**: An ATtiny10 replaces the TTP223-BA6, with adjustable sensitivity and a safety cutoff, see [Firmware](#firmware)
 
 ## Installation
 
@@ -75,12 +76,12 @@ Note on C1:
 
 | Reference | Part Name               | Description                           |
 |-----------|-------------------------|---------------------------------------|
-| U2        | TTP223-BA6              | Touch capacitive IC, SOT23-6 package  |
+| U2        | ATtiny10 (ATTINY10-TSHR) | Touch IC, SOT23-6 package, [flash it](#firmware) before soldering |
 | JP2       | Jumper pad              | Short to enable led                   |
 | C1        | 0603-0-50pF             | Capacitor, 0603 sized, 0 to 50 pico Farads (adjust for touch sensibility) |
 | D1        | RGB Led                 | Led with common VCC, 3528 sized       |
 | R1        | 0603-1k                 | Resistor, 0603 sized, 1 kilo Ohm                  |
-| R2        | 0603-1k                 | Resistor, 0603 sized, 1 kilo Ohm      |
+| R2        | **Leave unpopulated**   | Would hold the ATtiny10 in reset. Only fit it (0603, 1 kilo Ohm) when using a TTP223-BA6 |
 | U4        | AO3400                  | N-ch Mosfet, SOT23-3 package          |
 | R5        | 0603-10k                | Reisitor, 0603 sized, 10 kilo Ohm     |
 | JP1       | Jumper pad              | Short to enable touch controlled mosfet gate |
@@ -90,12 +91,43 @@ Note on C1:
 | BIG_PAD   | -                       | Touch interface, solder nickel strip on this |
 | U1        | AO4413                  | P-ch Mosfet, SOP8 package             |
 
+## Firmware
+
+Source: [firmware/touch.c](firmware/touch.c), ready to flash: [firmware/touch.hex](firmware/touch.hex)
+
+Flash the ATtiny10 **before** soldering it on, e.g. on a SOT23-6 adapter. Flashing needs 5V, while the touch module runs at 3.3V, so never connect the programmer to the assembled module.
+
+| USBasp (10 pin)   | ATtiny10    |
+|-------------------|-------------|
+| 1 MOSI            | 1 (TPIDATA) |
+| 10 GND            | 2 (GND)     |
+| 7 SCK             | 3 (TPICLK)  |
+| 2 VCC, set to 5V  | 5 (VCC)     |
+| 5 RST             | 6 (RESET)   |
+
+```
+avrdude -c usbasp -p t10 -U flash:w:firmware/touch.hex:i
+```
+
+The USBasp needs a firmware with TPI support. On Windows, it also needs the libusbK driver, which can be installed using [Zadig](https://zadig.akeo.ie).
+
+### Behavior
+
+- Output is high while touched, without the 10 second timeout of common TTP223 variants
+- Turns off after about 10 minutes of uninterrupted touch, until released and touched again (`MAX_ON`)
+- Stays off if powered up while being held, until released and touched again
+- A watchdog resets the chip if the firmware hangs, which turns the output off
+- Sensitivity is adjustable (`TOUCH_SHIFT`)
+
+This does not protect against a shorted power mosfet, so always unplug the iron after use.
+
 ## Key Takeaways
 
 - Tip controlling mosfet (now called pmos) gate is pulled up to PD VCC (e.g. 12V or 20V) with a 472 labelled smd resistor
 - The gate of the pmos should never be left floating, else the tip will heat into oblivion and the pmos will overheat and break
 - The gate of pmos is grounded by a transistor to control the power flowing to the tip from source to drain, with a 16 kHz pwm signal, where the transistors output duty cycle controls the temperature
-- The TTP223 IC MUST be BA6 variant, as that is the only one without a timeout. Other TTP223 IC's have a 10 second timout, so they output low after 10 seconds, even while being touched
+- The ATtiny10 has the same pinout as the TTP223-BA6 for output, GND, touch input and VCC, so it fits the existing v1.1 pcb. Only R2 has to be left out
+- When using a TTP223 instead (v1.x), it MUST be the BA6 variant, as that is the only one without a timeout. Other TTP223 IC's have a 10 second timout, so they output low after 10 seconds, even while being touched
 - The original mosfet that got replaced is [AGM30P05AP](https://datasheet.lcsc.com/lcsc/2411080954_AGM-Semi-AGM30P05AP_C6719406.pdf)
 
 ## Demo
